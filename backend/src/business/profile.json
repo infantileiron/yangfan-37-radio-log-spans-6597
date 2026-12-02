@@ -1,0 +1,178 @@
+{
+  "title": "海湾广播·老式短波监听节目充实度估算",
+  "subtitle": "分频段输出待补听档、估算可归档的分钟数和签发后的补听计划。",
+  "team": "海湾广播档案组 · 9 人每日移交短波录音与纸本日志",
+  "workflow": "旧节目从多盘短波监听录音拼接。编目员查看每段的清晰有效分钟、岔入和重叠量，人工估计最终有用内容是否满足馆藏编排。",
+  "pain_points": [
+    "节目时长和可辨时窗高度相关。",
+    "扫描日志缺段时仅凭原始时长会高估。",
+    "补录时间有限，剪藏员需要按频段汇总并标明缺额。"
+  ],
+  "upstream": "每档节目接收可辨时长、一次重复段时长、旁台混入比例、录音盘数与历史验证的可归档分钟。",
+  "downstream": "分频段输出待补听档、估算可归档的分钟数和签发后的补听计划。",
+  "labels": {
+    "datasets": "监听日志样本",
+    "runs": "可归档分钟拟合",
+    "results": "节目充实度",
+    "handoff": "频段补听单",
+    "input": "节目拼接记录",
+    "action": "估计备档"
+  },
+  "algorithm": "弹性网回归与留出绝对残差缓冲",
+  "method": "只在训练录音标准化后用折内标准化的网格交叉验证拟合 ElasticNet。校准录音计算绝对残差的 90% 经验分位，独立留出评估 MAE 与预测区间覆盖。将保守可归档量裁到物理上限，低于门槛的缺额按频段汇总。",
+  "seed_name": "海湾广播_broadcast-recapture_2026-11-29.csv",
+  "scenario": [
+    "08:10 录音员归档 海湾广播_broadcast-recapture_2026-11-29.csv。",
+    "08:25 核对训练、校准和留出队列。",
+    "08:35 设置每档至少 20 分钟。",
+    "08:40 对比实际有效分钟和模型区间。",
+    "08:48 核对一条达到成档门槛、一条需补听。",
+    "09:10 按频段签发补听单给编校。"
+  ],
+  "columns": [
+    {
+      "key": "sample_id",
+      "label": "记录编号",
+      "type": "text",
+      "choices": null,
+      "optional": false
+    },
+    {
+      "key": "split",
+      "label": "用途",
+      "type": "text",
+      "choices": [
+        "训练",
+        "校准",
+        "留出",
+        "待处理"
+      ],
+      "optional": false
+    },
+    {
+      "key": "band",
+      "label": "监听频段",
+      "type": "text",
+      "choices": [
+        "31 米",
+        "41 米",
+        "49 米"
+      ],
+      "optional": false
+    },
+    {
+      "key": "raw",
+      "label": "原始播放分钟",
+      "type": "number",
+      "min": 1,
+      "max": 180,
+      "optional": false
+    },
+    {
+      "key": "clear",
+      "label": "可辨分钟",
+      "type": "number",
+      "min": 0,
+      "max": 180,
+      "optional": false
+    },
+    {
+      "key": "overlap",
+      "label": "重复分钟",
+      "type": "number",
+      "min": 0,
+      "max": 180,
+      "optional": false
+    },
+    {
+      "key": "spill",
+      "label": "旁台混入占比",
+      "type": "number",
+      "min": 0,
+      "max": 1,
+      "optional": false
+    },
+    {
+      "key": "reels",
+      "label": "录音盘数",
+      "type": "number",
+      "min": 1,
+      "max": 12,
+      "optional": false
+    },
+    {
+      "key": "usable",
+      "label": "实测归档分钟",
+      "type": "number",
+      "min": 0,
+      "max": 180,
+      "optional": true
+    }
+  ],
+  "parameter": {
+    "key": "target",
+    "label": "每档最少归档分钟",
+    "default": 20,
+    "min": 5,
+    "max": 75,
+    "step": 1,
+    "description": "保守分钟达到门槛方可成档，差额进入补听。"
+  },
+  "result_columns": [
+    {
+      "key": "sample_id",
+      "label": "记录编号"
+    },
+    {
+      "key": "band",
+      "label": "频段"
+    },
+    {
+      "key": "estimated",
+      "label": "拟合分钟"
+    },
+    {
+      "key": "floor",
+      "label": "保守分钟"
+    },
+    {
+      "key": "missing",
+      "label": "补听缺额"
+    },
+    {
+      "key": "decision",
+      "label": "编校决定"
+    }
+  ],
+  "chart": {
+    "key": "estimated",
+    "label": "拟合分钟"
+  },
+  "verification": {
+    "path": "/api/domain/broadcast-recapture/{run_id}",
+    "assertions": [
+      {
+        "sample_id": "HB-P01",
+        "key": "decision",
+        "value": "补听"
+      },
+      {
+        "sample_id": "HB-P02",
+        "key": "decision",
+        "value": "可成档"
+      },
+      {
+        "sample_id": "HB-P01",
+        "key": "missing",
+        "min": 7,
+        "max": 20
+      },
+      {
+        "sample_id": "HB-P02",
+        "key": "floor",
+        "min": 25,
+        "max": 65
+      }
+    ]
+  }
+}

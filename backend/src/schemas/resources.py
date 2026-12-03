@@ -35,5 +35,24 @@ def review_view(review):
     }
 
 
+def shift_view(shift):
+    plan = shift.plan
+    return {
+        "id": shift.id,
+        "shift_date": shift.shift_date.isoformat(),
+        "budget_minutes": shift.budget_minutes,
+        "work_minutes": shift.work_minutes,
+        "startup_default_minutes": shift.startup_default_minutes,
+        "expected_new_archives": shift.expected_new_archives,
+        "idempotency_key": shift.idempotency_key,
+        "note": shift.note,
+        "planner": shift.planner,
+        "created_at": utc(shift.created_at),
+        "bands": plan["bands"],
+        "items": plan["items"],
+        "skipped": plan["skipped"],
+    }
+
+
 def audit_view(event):
     return {"actor": event.actor, "action": event.action, "subject": event.subject, "created_at": utc(event.created_at)}
